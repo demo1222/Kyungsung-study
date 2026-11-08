@@ -1,0 +1,53 @@
+import paho.mqtt.client as mqtt
+import sqlite3
+import json
+from datetime import datetime
+
+BROKER = "127.0.0.1"
+PORT = 1883
+SENSOR_TOPIC = "coldroom01/temperature"
+COMMAND_TOPIC = "coldroom01/fan/command"
+THRESHOLD = 8.0
+
+conn = sqlite3.connect("edge_data.db")
+cursor = conn.cursor()
+
+# Task 1: Create the readings table
+
+# Task 2: Subscribe inside on_connect()
+def on_connect():
+    
+# Task 3: Decode JSON inside on_message()
+def on_message():
+        # Task 4: Write the threshold rule
+
+
+        # Task 5: INSERT the result into SQLite
+
+        # Task 6: Publish FAN ON / FAN OFF
+        client.publish()
+
+client = mqtt.Client(
+    mqtt.CallbackAPIVersion.VERSION2
+)
+client.on_connect = on_connect
+client.on_message = on_message
+
+client.connect(
+    BROKER,
+    PORT,
+    keepalive=60
+)
+
+print("Edge gateway started")
+print("Local database: edge_data.db")
+
+try:
+    client.loop_forever()
+
+except KeyboardInterrupt:
+    print("Gateway stopped by user")
+
+finally:
+    client.disconnect()
+    conn.close()

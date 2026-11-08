@@ -1,0 +1,14 @@
+Answer the following questions by using the code provided on LMS
+
+Briefly, in 5 lines, explain what the code is doing
+How many Word documents are in your Documents folder
+Present the metadata of 5 words files presents in the Document folder.
+What is the most common file type in your Downloads
+How many  python files do you have on your computer List them and present their location.
+Note
+
+You can run the code on Jupyter or VS Code.
+Except for the first question, provide a screenshot for each question.
+Make sure to write the question first and then answer it.
+Submit it in a typed PDF A4 format before 0100 PM on November 11, 2026
+Late submission will not be considered.

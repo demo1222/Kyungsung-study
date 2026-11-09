@@ -8,11 +8,11 @@ table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid 
 
 <h2>Q1. Briefly, in 5 lines, explain what the code is doing.</h2>
 <ol>
-<li>It imports <code>pathlib.Path</code>, <code>datetime</code> and <code>Counter</code>, sets the search root to the user's <i>Documents</i> folder and prints whether it exists.</li>
-<li>It demonstrates path manipulation: building a path, resolving it to an absolute path, and getting its parent folder and file extension.</li>
-<li>It walks the whole folder tree recursively with <code>rglob("*")</code>, skipping folders like <code>.git</code>, <code>venv</code>, <code>node_modules</code> and hidden/lock files, and collects files ending in .doc, .docx, .py or .txt.</li>
-<li>It counts every file extension under the root with a <code>Counter</code> and prints the 10 most common file types.</li>
-<li>For the first 10 matching files it calls <code>stat()</code> and prints their metadata: path, size in bytes, last-modified time, extension, and whether it is a file and an absolute path.</li>
+<li>It sets the search root to the user's Documents folder and shows basic path operations, such as getting the absolute path, parent folder and file extension.</li>
+<li>It recursively searches Documents for .doc, .docx, .py and .txt files, skipping folders like venv, node_modules and .git, as well as hidden and lock files.</li>
+<li>It counts every file extension under Documents and prints the 10 most common ones.</li>
+<li>It prints the metadata of the first 10 matching files, including size, last-modified time and whether each path is an absolute file path.</li>
+<li>It reports how many matching files were found and how many lock or hidden files were skipped.</li>
 </ol>
 
 <h2>Q2. How many Word documents are in your Documents folder?</h2>

@@ -1,0 +1,17 @@
+1794212448: mosquitto version 2.1.2 starting
+1794212448: Using default config.
+1794212448: Bridge support available.
+1794212448: Persistence support available.
+1794212448: TLS support available.
+1794212448: TLS-PSK support available.
+1794212448: Websockets support available.
+1794212448: Starting in local only mode. Connections will only be possible from clients running on this machine.
+1794212448: Create a configuration file which defines a listener to allow remote access.
+1794212448: For more details see https://mosquitto.org/documentation/authentication-methods/
+1794212448: Opening ipv4 listen socket on port 1883.
+1794212448: Error: Only one usage of each socket address (protocol/network address/port) is normally permitted.
+
+1794212448: Opening ipv6 listen socket on port 1883.
+1794212448: Error: Only one usage of each socket address (protocol/network address/port) is normally permitted.
+
+1794212448: mosquitto version 2.1.2 terminating

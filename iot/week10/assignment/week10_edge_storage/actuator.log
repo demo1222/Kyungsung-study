@@ -1,0 +1,23 @@
+Virtual fan actuator started
+Actuator connected. Reason code: Success
+Listening to: coldroom01/fan/command
+Received command: FAN OFF
+Received command: FAN ON
+Received command: FAN OFF
+Received command: FAN OFF
+Received command: FAN OFF
+Received command: FAN OFF
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN OFF
+Received command: FAN OFF
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN OFF
+Received command: FAN ON
+Received command: FAN ON
+Received command: FAN OFF

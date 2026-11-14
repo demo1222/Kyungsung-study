@@ -1,0 +1,22 @@
+Virtual temperature sensor started
+Publishing to: coldroom01/temperature
+Published: {"device": "coldroom01", "temperature": 6.8}
+Published: {"device": "coldroom01", "temperature": 8.3}
+Published: {"device": "coldroom01", "temperature": 5.6}
+Published: {"device": "coldroom01", "temperature": 6.7}
+Published: {"device": "coldroom01", "temperature": 5.6}
+Published: {"device": "coldroom01", "temperature": 5.5}
+Published: {"device": "coldroom01", "temperature": 8.4}
+Published: {"device": "coldroom01", "temperature": 8.2}
+Published: {"device": "coldroom01", "temperature": 10.2}
+Published: {"device": "coldroom01", "temperature": 9.8}
+Published: {"device": "coldroom01", "temperature": 8.3}
+Published: {"device": "coldroom01", "temperature": 9.7}
+Published: {"device": "coldroom01", "temperature": 6.8}
+Published: {"device": "coldroom01", "temperature": 6.4}
+Published: {"device": "coldroom01", "temperature": 10.8}
+Published: {"device": "coldroom01", "temperature": 10.8}
+Published: {"device": "coldroom01", "temperature": 8.0}
+Published: {"device": "coldroom01", "temperature": 11.0}
+Published: {"device": "coldroom01", "temperature": 10.0}
+Published: {"device": "coldroom01", "temperature": 6.7}

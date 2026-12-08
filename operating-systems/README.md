@@ -16,5 +16,5 @@ Midterm 1: [study guide](midterm1/operating-systems-midterm-study-guide.md) ([pd
 
 Midterm practice (weeks 1–6, answers at the end of each PDF): [main multiple-choice test](midterm1/practice/1-MAIN-operating-systems-mc-test-weeks1-6.pdf) (65 questions) and [extra practice bank](midterm1/practice/2-EXTRA-operating-systems-practice-bank-weeks1-6.pdf) (310 questions, incl. page-replacement traces).
 
-Weeks 06–09 are empty folders waiting for slides.
+Final (no guide from the professor): [study guide](final/os-final-study-guide.pdf) ([md](final/os-final-study-guide.md)), covering Chapters IV–VII, the week 9 and 11 labs and a recap of I–III, and [written practice questions](final/os-final-classical-questions.pdf) ([md](final/os-final-classical-questions.md)), 77 questions with model answers.
 The week 03 lab scripts need `psutil` and `matplotlib`.

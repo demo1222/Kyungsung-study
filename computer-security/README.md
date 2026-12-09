@@ -18,4 +18,4 @@ Midterm practice (weeks 1–6, answers at the end of each PDF): [main multiple-c
 
 Weeks 07–09 are empty folders waiting for slides.
 
-Final: the professor's [Final Exam Guide](final/Computer%20Security%20Final%20Exam%20Guide.pdf) (Q1–101, including all 6 team presentations in Q75–101) and [team presentations practice](final/prep/team-presentations-practice.pdf) (51 multiple-choice + 27 written questions with answers, from the 6 teams' slides in `final/prep/6 Teams Presentation Materials/`).
+Final: [study guide](final/computer-security-final-study-guide.pdf) ([md](final/computer-security-final-study-guide.md)) explaining every topic of the professor's guide in order, the professor's [Final Exam Guide](final/Computer%20Security%20Final%20Exam%20Guide.pdf) (Q1–101, including all 6 team presentations in Q75–101) and [team presentations practice](final/prep/team-presentations-practice.pdf) (51 multiple-choice + 27 written questions with answers, from the 6 teams' slides in `final/prep/6 Teams Presentation Materials/`).

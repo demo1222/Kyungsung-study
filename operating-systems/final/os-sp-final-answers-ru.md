@@ -1,281 +1,370 @@
 # OS and SP — подготовка к Final Exam: ответы
 
-Источник: `OS and SP.pdf` (50 вопросов). Термины оставлены на английском, как в оригинале.
+Экзамен на английском, поэтому все ключевые термины оставлены по-английски. Объяснения — обычным русским языком.
+
+> ⚠ В нескольких вопросах (7, 13, 20, 34, 36, 39, 40, 43) слайды профессора говорят иначе, чем этот файл. Там добавлена пометка **«По слайдам»**: на экзамене лучше отвечать так, как на слайдах.
 
 ---
 
 ## File Systems
 
 ### 1. Three access methods — advantages
-1. **Sequential access** — записи читаются/пишутся по порядку, одна за другой (как на ленте).
-   - Просто реализовать: нужен только current-position pointer.
-   - Очень быстро при чтении всего файла (логи, media streaming, компилятор читает исходник).
-   - Работает на любом storage device, включая ленты.
-2. **Direct (random/relative) access** — файл — это пронумерованный набор блоков фиксированного размера; любой блок `n` читается напрямую.
-   - Мгновенный доступ к любой записи без чтения предыдущих.
-   - Идеально для databases и больших файлов, где нужны только части.
-   - Обновления можно делать на месте (in place).
-3. **Indexed access** — index (как предметный указатель в книге) хранит keys → block pointers; ищем в index, затем переходим к блоку.
-   - Быстрый поиск по ключу даже в очень больших файлах.
-   - Поддерживает и sequential, и direct использование.
-   - Multi-level indexes масштабируются до огромных файлов.
+
+1. **Sequential access** — записи читаются и пишутся строго по порядку, одна за другой, как на магнитной ленте.
+   - Проще всего реализовать: достаточно одного current-position pointer.
+   - Самый быстрый вариант, когда файл читают целиком: логи, media streaming, компилятор, читающий исходный код.
+   - Работает на любом storage device, даже на ленте.
+2. **Direct (random / relative) access** — файл состоит из пронумерованных блоков одинакового размера, и к любому блоку `n` можно обратиться сразу.
+   - Нужная запись читается за один шаг, без чтения предыдущих.
+   - Отлично подходит для databases и больших файлов, из которых нужны только отдельные части.
+   - Записи можно обновлять прямо на месте (in place).
+3. **Indexed access** — есть index (как алфавитный указатель в конце книги): key → block pointer. Сначала ищем в index, потом сразу идём к нужному блоку.
+   - Быстрый поиск по ключу даже в огромных файлах.
+   - Позволяет работать и sequential, и direct.
+   - Multi-level indexes позволяют работать с очень большими файлами.
 
 ### 2. Three access methods — disadvantages
-1. **Sequential**: долго добираться до записи в середине/конце (надо пройти всё перед ней); неэффективно при updates/inserts; плохо для интерактивных и database-нагрузок.
-2. **Direct**: нужны fixed-size records и устройство с random access (диск, не лента); сложнее в управлении; при чтении всего файла по порядку особой выгоды нет, а fragmentation может снижать производительность.
-3. **Indexed**: index занимает дополнительное место; его надо обновлять при каждом insert/delete (overhead); два обращения (index + data) на один поиск, если index не в кэше; самый сложный в реализации.
+
+1. **Sequential:** до записи в середине или в конце файла долго добираться — нужно пройти всё, что перед ней. Вставки и изменения в середине обходятся дорого. Плохо подходит для databases и интерактивной работы.
+2. **Direct:** нужны fixed-size records и устройство с random access (диск, а не лента). Управлять сложнее. Если файл всё равно читается целиком по порядку, выигрыша нет, а fragmentation может замедлять работу.
+3. **Indexed:** index занимает дополнительное место, и его нужно обновлять при каждом insert/delete (overhead). Если index не в кэше, один поиск стоит двух обращений к диску (index + data). Самый сложный из трёх в реализации.
 
 ### 3. Three similarities: Tree, Acyclic Graph, General Graph
-1. **Hierarchical organisation** — все три организуют файлы в directories и subdirectories, начиная от root.
-2. **Path names** — файлы находят по absolute или relative paths, и все поддерживают current working directory.
-3. **Grouping and isolation** — все позволяют группировать связанные файлы и давать каждому пользователю свои subdirectories; одно и то же имя файла может быть в разных directories.
+
+1. **Hierarchical organisation** — во всех трёх файлы разложены по directories и subdirectories, а всё начинается с root.
+2. **Path names** — во всех трёх файл находят по absolute или relative path, и везде есть current working directory.
+3. **Grouping and isolation** — во всех трёх можно группировать связанные файлы и давать каждому пользователю свои subdirectories. Одинаковые имена файлов могут быть в разных directories.
 
 ### 4. Three differences
+
 | | Tree | Acyclic Graph | General Graph |
 |---|---|---|---|
-| **Sharing** | Нет sharing — у каждого файла ровно один parent | Общие files/dirs через links (hard/soft) | Sharing через links, включая ссылки на ancestors |
-| **Cycles** | Невозможны | Не разрешены (cycles предотвращаются) | Разрешены |
-| **Deletion / traversal** | Простое удаление; простой обход | Нужны reference counts / обработка dangling pointers; у файла может быть несколько путей | Нужны garbage collection и cycle detection; обход может зациклиться навсегда |
+| **Sharing** | Нет: у каждого файла ровно один parent | Общие files/directories через links (hard/soft) | Через любые links, даже на ancestors |
+| **Cycles** | Невозможны | Запрещены | Разрешены |
+| **Deletion / traversal** | Удаление и обход простые | У файла может быть несколько путей; нужны reference counts и защита от dangling pointers | Нужны garbage collection и cycle detection; обход может зациклиться |
 
 ### 5. Logical directory structures — evolution
-1. **Single-level** — одна directory для всех файлов всех пользователей. Просто, но: name collisions, нет группировки по пользователям.
-2. **Two-level** — каждый пользователь получает User File Directory (UFD) внутри Master File Directory (MFD). *Решает* name collisions между пользователями и изолирует их. *Проблема*: пользователь не может группировать свои файлы, sharing затруднён.
-3. **Tree-structured** — subdirectories произвольной глубины, current directory, relative/absolute paths. *Решает* группировку файлов. *Проблема*: нет sharing файла/directory между пользователями.
-4. **Acyclic graph** — разрешает shared files/subdirectories через links. *Решает* sharing. *Проблема*: несколько путей к одному файлу, сложное удаление (dangling pointers).
-5. **General graph** — разрешает любые links, включая cycles. *Решает* полную гибкость ссылок. *Проблема*: cycles → бесконечный обход, недостижимые self-referencing структуры → нужна garbage collection.
+
+1. **Single-level** — одна directory на все файлы всех пользователей. Просто, но возникают name collisions и нет группировки по пользователям.
+2. **Two-level** — у каждого пользователя своя User File Directory (UFD), а все UFD перечислены в Master File Directory (MFD). **Решает:** name collisions между пользователями, пользователи изолированы. **Остаётся:** свои файлы нельзя разложить по папкам, sharing затруднён.
+3. **Tree-structured** — subdirectories любой глубины, current directory, relative/absolute paths. **Решает:** группировку файлов. **Остаётся:** нельзя разделить файл или directory между пользователями.
+4. **Acyclic graph** — общие files/subdirectories через links. **Решает:** sharing. **Остаётся:** к одному файлу ведут несколько путей, удаление усложняется (dangling pointers).
+5. **General graph** — разрешены любые links, в том числе cycles. **Решает:** даёт полную свободу ссылок. **Остаётся:** из-за cycles обход может стать бесконечным, а недостижимые структуры, ссылающиеся сами на себя, не удаляются, поэтому нужна garbage collection.
 
 ### 6. Why garbage collection matters in a General Graph
-При cycles directory может ссылаться на саму себя (прямо или косвенно). Если удалить её из parent, reference count никогда не упадёт до 0, потому что cycle всё ещё указывает на неё, — место не освобождается, хотя из root она недостижима. Garbage collector обходит file system от root, помечает всё достижимое и освобождает непомеченное, возвращая место, которое reference counting вернуть не может. (Это дорого, поэтому системы обычно избегают cycles.)
+
+Из-за cycles directory может ссылаться сама на себя (напрямую или через другие directories). Если её убрать из parent, reference count так и не станет 0: cycle продолжает на неё ссылаться. В итоге место не освобождается, хотя из root до неё уже не добраться. Garbage collector обходит file system от root, помечает всё, до чего можно дойти, и освобождает всё непомеченное. Так возвращается место, которое reference counting вернуть не может. Это дорогая операция, поэтому системы обычно стараются не допускать cycles.
 
 ### 7. Directory implementation — evolution
-1. **Linear list** — список пар (file name, pointer to data blocks). Просто программировать. *Проблема*: lookup, create, delete — O(n), медленно для больших directories; чтобы не было дубликатов имён, надо искать.
-   - Вариант: **sorted list / B-tree** ускоряет поиск до O(log n) и даёт отсортированный вывод, но вставка дороже.
-2. **Hash table** — linear list плюс hash table: hash(file name) → entry. *Решает* медленный поиск: lookup становится ~O(1). *Проблемы*: collisions (два имени, один slot) и фиксированный размер таблицы → решаются через **chaining** или **open addressing**, а также resizing/rehashing при росте таблицы.
+
+1. **Linear list** — список пар (file name, pointer to data blocks). Легко запрограммировать. **Проблема:** lookup, create и delete занимают O(n), и на больших directories это медленно. Перед созданием файла приходится делать поиск, чтобы не получить дубликат имени. Вариант: sorted list / B-tree ускоряет поиск до O(log n) и выдаёт файлы по порядку, но вставка становится дороже.
+2. **Hash table** — тот же linear list плюс hash table: hash(file name) → entry. **Решает:** медленный поиск, lookup становится ~O(1). **Проблемы:** collisions (два имени попадают в один slot) и фиксированный размер таблицы. Их решают через chaining или open addressing, а при росте делают resizing/rehashing.
+
+> **По слайдам:** три шага в таком порядке: **linear list → hash table → tree (B-tree / B+ tree)**. Tree решает то, чего нет у hash table: файлы хранятся отсортированными, нет collisions и rehashing, поиск O(log n) (1 000 000 файлов ≈ 20 проверок). Именно так устроены реальные file systems (ext4, NTFS, APFS).
 
 ### 8. O(1) lookup yet load factor can be 1
-Load factor α = n / m (items / slots). O(1) — это *средняя* стоимость lookup, равная O(1 + α). При α = 1 в среднем один item на slot, поэтому ожидаемая стоимость O(1 + 1) = O(2) = O(1) — всё ещё константа. α = 1 означает лишь, что таблица «в среднем заполнена»; хорошая hash function распределяет items равномерно, и chain в каждом bucket остаётся короткой. Константное время сохраняется, пока α ограничен константой (таблицу увеличивают, когда α превышает порог).
+
+Load factor α = n / m (items / slots). O(1) — это средняя стоимость lookup, которая на самом деле равна O(1 + α). При α = 1 в каждом slot в среднем лежит один item, значит, поиск стоит O(1 + 1) = O(2) = O(1), то есть по-прежнему константа. α = 1 означает только, что таблица «в среднем заполнена». Хорошая hash function раскладывает items равномерно, поэтому chain в каждом bucket остаётся короткой. Время остаётся константным, пока α ограничен константой: когда α превышает порог, таблицу увеличивают.
 
 ### 9. More items than slots?
-- **With chaining: да.** Каждый slot хранит linked list, поэтому n > m допустимо; α > 1. Производительность падает постепенно (O(1 + α)), поэтому таблицу обычно делают resize/rehash.
-- **With open addressing: нет.** Каждый item занимает свой slot, поэтому n ≤ m (α ≤ 1). Когда таблица заполнена, её надо увеличить и сделать rehash.
+
+- **With chaining: да.** В каждом slot хранится linked list, поэтому n > m допустимо (α > 1). Производительность падает постепенно, O(1 + α), поэтому таблицу обычно увеличивают (resize/rehash).
+- **With open addressing: нет.** Каждому item нужен свой slot, поэтому n ≤ m (α ≤ 1). Когда таблица заполнилась, её нужно увеличить и сделать rehash.
 
 ### 10. Chaining vs open addressing
-- **Chaining**: каждый slot хранит pointer на linked list. При collision новый item добавляется в список этого slot. Поиск: hash → slot, затем проход по списку. Просто, удаление лёгкое, работает при α > 1; тратит память на pointers.
-- **Open addressing**: все items лежат в самой таблице. При collision проверяют (probe) другие slots в фиксированной последовательности, пока не найдут свободный: **linear probing** (h+1, h+2…), **quadratic probing** (h+1², h+2²…) или **double hashing** (вторая hash задаёт шаг). Поиск идёт по той же probe sequence. Нет лишних pointers, cache-friendly; но нужно α < 1, страдает от clustering, а удаление требует маркеров «tombstone».
+
+- **Chaining:** в каждом slot хранится pointer на linked list. При collision новый item просто добавляется в список этого slot. Поиск: hash → slot, затем проход по списку. Просто, удаление лёгкое, работает и при α > 1; минус — память на pointers.
+- **Open addressing:** все items лежат прямо в таблице. При collision проверяются (probe) другие slots в заранее заданном порядке, пока не найдётся свободный: linear probing (h+1, h+2, …), quadratic probing (h+1², h+2², …) или double hashing (шаг задаёт вторая hash function). Поиск идёт по той же probe sequence. Нет лишних pointers, хорошо работает с cache; но нужно α < 1, бывает clustering, а при удалении приходится ставить метки «tombstone», чтобы поиск не обрывался раньше времени.
 
 ### 11. Load factor vs load balancing
-- **Load factor** — метрика *структуры данных*: α = items / slots в hash table. Показывает, насколько заполнена таблица, и предсказывает частоту collisions; по ней решают, когда делать resize.
-- **Load balancing** — техника *уровня системы*: равномерное распределение работы (requests, processes, I/O, data) между несколькими ресурсами (CPUs, servers, disks), чтобы никто не был перегружен.
-- Связь: хорошая hash function «балансирует нагрузку» ключей по buckets, но load factor — это число, а load balancing — действие.
+
+- **Load factor** — число, характеристика одной структуры данных: α = items / slots в hash table. Показывает, насколько таблица заполнена, позволяет предсказать количество collisions и решить, когда делать resize.
+- **Load balancing** — действие на уровне всей системы: работу (requests, processes, I/O, data) распределяют равномерно между ресурсами (CPUs, servers, disks), чтобы ничто не было перегружено.
+- **Связь:** хорошая hash function тоже «балансирует» ключи по buckets. Но load factor — это число, а load balancing — действие.
 
 ### 12. Importance of the Virtual File System (VFS)
-VFS — это abstraction layer в kernel между system calls (`open`, `read`, `write`) и конкретными file systems (ext4, NTFS, FAT, NFS…).
-- **One uniform interface** — приложения используют одни и те же вызовы независимо от file system или устройства.
-- **Multiple file systems at once** — локальные и сетевые file systems монтируются в одно дерево.
-- **Extensibility** — новые file systems подключаются, реализуя операции VFS (объекты vnode/inode).
-- **Optimisation** — общее кэширование (inode cache, dentry cache, page cache) для всех file systems, поэтому lookups и reads быстрые.
-- **Transparency** — сетевые файлы выглядят как локальные.
+
+VFS — это abstraction layer в kernel между system calls (`open`, `read`, `write`) и конкретными file systems (ext4, NTFS, FAT, NFS …).
+
+- **One uniform interface** — программа вызывает одни и те же функции, на какой бы file system или устройстве ни лежал файл.
+- **Multiple file systems at once** — локальные и сетевые file systems монтируются в одно общее дерево.
+- **Extensibility** — новая file system подключается, если реализует операции VFS (объекты vnode/inode); программы менять не нужно.
+- **Optimisation** — общие кэши (inode cache, dentry cache, page cache) работают для всех file systems, поэтому lookups и reads быстрые.
+- **Transparency** — сетевые файлы выглядят так же, как локальные.
 
 ### 13. "Directory structure is the engine, file system is the backend"?
-Частично согласен, как аналогия. **Directory structure** — это логическая организация, обращённая к пользователю: она управляет naming, navigation, lookup и sharing — решает, *куда* указывает имя, и поэтому «двигает» каждый доступ к файлу. **File system** — реализация под ней: allocation блоков, free-space management, metadata, journaling, хранение на устройстве — backend, который реально хранит данные. Но directory structure сама *часть* file system (directories — это особые файлы, которые file system хранит), поэтому это не отдельный engine: file system — это вся система, где directory — front-end/index layer, а allocation/storage — back end.
+
+Частично согласен — как аналогия. Directory structure — это логическая организация, которую видит пользователь: naming, navigation, lookup, sharing. Она определяет, куда ведёт имя, и через неё проходит каждый доступ к файлу. File system — это реализация под ней: allocation блоков, free-space management, metadata, journaling, хранение на устройстве; то есть backend, который действительно хранит данные. Но directory structure сама является частью file system (directories — это особые файлы, которые file system хранит), поэтому отдельным engine её назвать нельзя: file system — это вся система, directory — её front-end / index layer, а allocation и storage — back end.
+
+> **По слайдам:** утверждение **перевёрнуто, отвечай «disagree»**. Слайд: *"The directory structure is the user-friendly interface, and the file system is the engine."* Directory structure — это интерфейс (front end), а file system — engine.
 
 ---
 
 ## Concurrency
 
 ### 14. "Every parallel execution is concurrent, but not every concurrent execution is parallel"
-- **Concurrency**: несколько задач *in progress* в один и тот же период времени (их жизненные интервалы пересекаются), независимо от того, выполняются ли они в один момент.
-- **Parallelism**: несколько задач *выполняются в один и тот же момент* на разных cores/processors.
-- Если задачи выполняются parallel, они точно в процессе одновременно → concurrent. Но на одном core задачи можно чередовать через time-slicing — это concurrent, но в каждый момент выполняется только одна → не parallel. Parallelism — подмножество concurrency.
+
+- **Concurrency:** несколько задач находятся in progress в один и тот же промежуток времени (их время жизни пересекается), даже если в каждый конкретный момент выполняется только одна.
+- **Parallelism:** несколько задач выполняются в один и тот же момент на разных cores/processors.
+
+Если задачи выполняются parallel, то они, конечно, и in progress одновременно, значит, concurrent. Но на одном core задачи можно чередовать через time-slicing: это concurrent, но в каждый момент работает только одна, значит, не parallel. Parallelism — подмножество concurrency.
 
 ### 15. One thread on one CPU core = concurrency?
-Нет. Для concurrency нужны минимум две задачи, выполнение которых пересекается во времени. Один thread на одном core выполняет один поток инструкций последовательно — чередовать нечего. Concurrency появляется при **двух и более** threads/processes на одном core (time-slicing). (Thread всё ещё может пересекаться с I/O devices, работающими в фоне, но это hardware concurrency, а не concurrency самого thread.)
+
+**Нет.** Для concurrency нужны минимум две задачи, выполнение которых пересекается во времени. Один thread на одном core — это один поток инструкций, выполняемый последовательно; чередовать нечего. Concurrency появляется, когда на одном core есть два и более threads/processes (time-slicing). (Thread может работать параллельно с I/O devices в фоне, но это уже hardware concurrency, а не concurrency самого thread.)
 
 ### 16. What makes concurrency and parallelism different
-- **Concurrency** — про *structure / dealing with* многими задачами: чередование, переключение между ними; возможна на одном core. Цель: responsiveness, resource sharing.
-- **Parallelism** — про *execution / doing* многих задач одновременно; требует нескольких cores/CPUs. Цель: speed-up/throughput.
-- Concurrency = иллюзия одновременности (time-slicing); parallelism = настоящая одновременность (hardware).
+
+- **Concurrency** — это про structure, про *dealing with* many tasks: задачи чередуются, система переключается между ними. Возможна на одном core. Цель — responsiveness и resource sharing.
+- **Parallelism** — это про execution, про *doing* many tasks одновременно. Нужно несколько cores/CPUs. Цель — speed-up и throughput.
+- Коротко: concurrency — иллюзия одновременности (time-slicing), parallelism — настоящая одновременность (hardware).
 
 ### 17. Preemptive policy and time quantum
-- **Preemptive policy**: ОС может принудительно забрать CPU у работающего process/thread (например, когда timer interrupt сообщает, что time quantum истёк, или пришла задача с более высоким priority), не дожидаясь, пока он сам отдаст CPU. Context switch сохраняет его state и загружает другой.
-- **Why important**: не даёт одному процессу монополизировать CPU (бесконечные циклы, долгие jobs), обеспечивает fairness и хороший response time для интерактивных задач, делает систему устойчивой.
-- **Quantum trade-off**:
-  - *Too small* → много context switches; overhead переключения (сохранение/восстановление registers, сброс cache/TLB) съедает время CPU → низкий throughput.
-  - *Too large* → ведёт себя как FCFS; плохой response time, интерактивные задачи ждут.
-  - Правило: quantum намного больше времени context switch, но достаточно мал, чтобы ~80% CPU bursts завершались за один quantum.
+
+- **Preemptive policy:** ОС может отобрать CPU у работающего process/thread, не дожидаясь, пока он отдаст его сам, — например, когда timer interrupt сообщает, что time quantum закончился, или пришла задача с более высоким priority. Context switch сохраняет состояние (state) текущей задачи и загружает другую.
+- **Why important:** ни один процесс не может занять CPU навсегда (бесконечный цикл, долгий job); обеспечивается fairness и быстрый response time для интерактивных задач; система работает стабильнее.
+- **Quantum trade-off:**
+  - **Too small** → слишком много context switches. На сохранение и восстановление registers, сброс cache/TLB уходит много времени CPU → низкий throughput.
+  - **Too large** → система ведёт себя как FCFS: плохой response time, интерактивным задачам приходится ждать.
+  - Правило: quantum должен быть намного длиннее context switch, но достаточно коротким, чтобы ~80% CPU bursts укладывались в один quantum.
 
 ### 18. Does context switching happen on preemption?
-Да — preemption всегда вызывает context switch (работающую задачу убирают и загружают другую). Но не каждый context switch происходит из-за preemption: переключения бывают и **voluntary** (процесс блокируется на I/O, ждёт lock, вызывает `sleep`/`yield` или завершается). Итак: preemption ⇒ context switch, но context switch ⇏ preemption.
+
+**Да:** preemption всегда приводит к context switch — работающую задачу снимают и запускают другую. Но не каждый context switch вызван preemption: бывают и voluntary переключения — процесс блокируется на I/O, ждёт lock, вызывает `sleep` / `yield` или завершается. Итак: preemption ⇒ context switch, но context switch ⇏ preemption.
 
 ### 19. Why context switching is between Running and Ready
-Context switch — это забрать CPU у одной задачи и отдать другой. CPU держит только задача в состоянии **Running**, а получить его может только задача в **Ready** (она загружена и ждёт только CPU). Задача в **Waiting/Blocked** не может выполняться, пока не случится её событие (I/O), — сначала она должна перейти в Ready. **New** задачи сначала допускаются в Ready; **Terminated** уже закончены. Поэтому scheduler/dispatcher всегда берёт замену для Running из очереди Ready. (Сама Running задача может уйти в Ready, Waiting или Terminated.)
+
+Context switch — это когда CPU забирают у одной задачи и отдают другой. CPU занимает только задача в состоянии **Running**, а получить его может только задача в **Ready** (она уже загружена и ждёт только CPU). Задача в Waiting/Blocked выполняться не может, пока не произойдёт её событие (например, I/O), — после этого она сначала переходит в Ready. Задача в New сначала должна попасть в Ready, а задача в Terminated уже закончилась. Поэтому scheduler/dispatcher всегда берёт следующую задачу из очереди Ready. (Сама Running задача при этом может уйти в Ready, Waiting или Terminated.)
 
 ### 20. Two similarities of concurrency challenges
-(Challenges: race conditions, deadlock, starvation, livelock.)
-1. **Same root cause — shared resources accessed by multiple tasks**: все возникают потому, что concurrent задачи конкурируют за shared data, locks или время CPU при плохой или отсутствующей координации.
-2. **Non-deterministic and timing-dependent**: зависят от порядка планирования/чередования, поэтому проявляются непредсказуемо, их трудно воспроизвести и отладить, а решаются они механизмами synchronisation (mutexes, semaphores, правила порядка, fair scheduling).
 
-(Также: все они снижают correctness или progress системы.)
+(Challenges: race conditions, deadlock, starvation, livelock.)
+
+1. **Same root cause — shared resources accessed by multiple tasks.** Все они возникают, когда concurrent задачи конкурируют за shared data, locks или время CPU, а координации нет или она плохая.
+2. **Non-deterministic and timing-dependent.** Все зависят от того, в каком порядке scheduler чередует задачи, поэтому проявляются непредсказуемо, их трудно воспроизвести и отладить. Лечатся они механизмами synchronisation (mutexes, semaphores, порядок захвата locks, fair scheduling).
+
+(Ещё одно общее: все они нарушают correctness или progress системы.)
+
+> **По слайдам:** четыре challenge — race condition, deadlock, starvation, livelock; critical section — это участок кода, за который они борются.
 
 ### 21. Four conditions for deadlock (Coffman) — all must hold
-1. **Mutual exclusion** — ресурс может держать только один процесс одновременно.
-2. **Hold and wait** — процесс держит хотя бы один ресурс и ждёт другие.
-3. **No preemption** — ресурсы нельзя отобрать принудительно; их освобождают только добровольно.
-4. **Circular wait** — цикл P1 → P2 → … → Pn → P1, где каждый ждёт ресурс, удерживаемый следующим.
-Нарушение любого из них предотвращает deadlock.
+
+1. **Mutual exclusion** — ресурс в каждый момент может держать только один процесс.
+2. **Hold and wait** — процесс держит хотя бы один ресурс и при этом ждёт другие.
+3. **No preemption** — ресурс нельзя отобрать силой, процесс отдаёт его только сам.
+4. **Circular wait** — есть цикл P1 → P2 → … → Pn → P1, где каждый ждёт ресурс, который держит следующий.
+
+Если нарушить хотя бы одно условие, deadlock невозможен.
 
 ### 22. Fairness and aging vs starvation
-- **Starvation**: процесс ждёт бесконечно, потому что всегда выбирают других (например, с более высоким priority).
-- **Fairness**: scheduler гарантирует, что каждый процесс получит долю CPU/ресурса за ограниченное время — например round robin, FIFO-очереди для locks, fair-share scheduling. Никого не пропускают вечно.
-- **Aging**: priority процесса постепенно растёт, пока он ждёт (например, +1 каждые N ms). Рано или поздно даже самый низкоприоритетный процесс становится самым приоритетным и выполняется, после чего priority сбрасывается.
+
+- **Starvation:** процесс ждёт бесконечно долго, потому что CPU постоянно отдают другим (например, задачам с более высоким priority).
+- **Fairness:** scheduler гарантирует, что каждый процесс получит свою долю CPU/ресурса за ограниченное время: round robin, FIFO-очереди на locks, fair-share scheduling. Никого не пропускают вечно.
+- **Aging:** priority процесса растёт, пока он ждёт (например, +1 каждые N ms). В конце концов даже процесс с самым низким priority становится самым приоритетным и выполняется, после чего его priority сбрасывается.
 
 ### 23. Two similarities: Mutex vs Semaphore
-1. **Both are synchronisation primitives** — защищают critical sections / shared resources и предотвращают race conditions.
-2. **Both block (or sleep) waiting tasks** атомарными операциями — lock/unlock против wait (P)/signal (V), — поддерживаемыми ОС/hardware, и оба при неправильном использовании приводят к deadlock.
+
+1. **Both are synchronisation primitives** — оба защищают critical sections / shared resources и предотвращают race conditions.
+2. **Both block (or sleep) waiting tasks using atomic operations** — lock/unlock у mutex и wait (P) / signal (V) у semaphore; атомарность обеспечивают ОС и hardware. При неправильном использовании оба могут привести к deadlock.
 
 ### 24. Two differences
-1. **Count / number of holders**: mutex бинарный — ровно один владелец одновременно. Counting semaphore имеет целое значение и пускает до *N* задач к пулу ресурсов.
-2. **Ownership / purpose**: у mutex есть владелец — разблокировать может только тот thread, который заблокировал; используется для **mutual exclusion**. У semaphore нет владельца — signal может сделать любой thread; используется для **signalling/coordination** (например, producer–consumer) и подсчёта ресурсов.
+
+1. **Count / number of holders:** mutex бинарный — в каждый момент у него ровно один владелец. Counting semaphore хранит целое число и пускает к пулу ресурсов до N задач одновременно.
+2. **Ownership / purpose:** у mutex есть владелец — разблокировать его может только тот thread, который заблокировал; используется для mutual exclusion. У semaphore владельца нет — signal может вызвать любой thread; используется для signalling/coordination (например, producer–consumer) и для подсчёта свободных ресурсов.
 
 ### 25. "Concurrency and parallelism can be observed in main memory"
-Согласен.
-- **Concurrency**: в памяти одновременно находится много процессов (multiprogramming); их address spaces сосуществуют, а CPU чередуется между ними. Threads одного процесса конкурентно делят одну память (shared memory IPC) — поэтому нужны locks.
-- **Parallelism**: в multi-core системах несколько cores читают/пишут main memory в один и тот же момент через caches и memory controller (multi-channel memory, DMA от устройств, пока CPU работает). Протоколы cache coherence существуют именно из-за по-настоящему параллельного доступа к памяти.
+
+**Согласен.**
+
+- **Concurrency:** в памяти одновременно находятся много процессов (multiprogramming); их address spaces существуют одновременно, а CPU переключается между ними. Threads одного процесса работают с одной и той же памятью (shared memory IPC) — именно поэтому нужны locks.
+- **Parallelism:** в multi-core системе несколько cores читают и пишут main memory в один и тот же момент через caches и memory controller (multi-channel memory; устройства пишут через DMA, пока работает CPU). Протоколы cache coherence существуют именно потому, что к памяти обращаются по-настоящему параллельно.
 
 ### 26. Deadlock in CPU scheduling?
-В строгом смысле нет: CPU — **preemptible** ресурс, ОС всегда может забрать его через timer interrupts, поэтому условие «no preemption» не выполняется и сам CPU не может быть причиной deadlock. Проблемы планирования на CPU проявляются как **starvation**, а не deadlock. Однако планируемые процессы всё равно могут попасть в deadlock из-за *других*, non-preemptible ресурсов (locks, devices), а в non-preemptive scheduler со spinlocks/priority inversion система может фактически зависнуть. Значит, deadlock — это проблема resource allocation, а не CPU scheduling.
+
+Строго говоря, **нет**. CPU — preemptible ресурс: ОС всегда может забрать его через timer interrupt. Значит, условие «no preemption» не выполняется, и сам CPU не может стать причиной deadlock. Плохое планирование CPU приводит к starvation, а не к deadlock. Но сами процессы всё равно могут попасть в deadlock из-за других, non-preemptible ресурсов (locks, devices), а при non-preemptive scheduler со spinlocks / priority inversion система может фактически зависнуть. Вывод: deadlock — это проблема resource allocation, а не CPU scheduling.
 
 ---
 
 ## Virtualization
 
 ### 27. Virtual Machines vs Containers
-- **VM**: виртуализирует **hardware**. Hypervisor запускает несколько полных guest OS, у каждой свой kernel. Сильная isolation; тяжёлые (гигабайты, загрузка за минуты).
-- **Container**: виртуализирует **operating system**. Containers делят host kernel; isolation через namespaces и cgroups. Лёгкие (мегабайты, старт за секунды), но isolation слабее, и тип ОС должен совпадать с host.
-- Главное отличие: **own kernel (VM) vs shared kernel (container).**
+
+- **VM** виртуализирует hardware. Hypervisor запускает несколько полноценных guest OS, у каждой свой kernel. Сильная isolation, но VM тяжёлые: гигабайты, загрузка за минуты.
+- **Container** виртуализирует operating system. Containers используют общий host kernel, а изолируются через namespaces и cgroups. Лёгкие: мегабайты, старт за секунды; но isolation слабее, и ОС внутри должна быть того же типа, что и host.
+- **Главное отличие:** own kernel (VM) vs shared kernel (container).
 
 ### 28. Full virtualization
-Guest OS работает **unmodified** и не знает, что виртуализирована. Она выполняется в менее привилегированном ring; когда выполняет privileged/sensitive instruction, инструкция вызывает **trap** в hypervisor, который её эмулирует (**trap-and-emulate**). Sensitive instructions, не вызывающие trap на x86, обрабатываются через **binary translation** — hypervisor на лету переписывает такие инструкции guest kernel в безопасные последовательности. Память виртуализируется через shadow page tables. + Запускает любую ОС; – overhead на trapping/translation. (Например, ранние версии VMware.)
+
+Guest OS работает **unmodified** и не знает, что она в VM. Она запущена с меньшими привилегиями, чем думает (в менее привилегированном ring). Когда она выполняет privileged/sensitive instruction, происходит trap в hypervisor, и тот эмулирует эту инструкцию (trap-and-emulate). На x86 некоторые sensitive instructions не вызывают trap — их hypervisor находит и на лету переписывает в безопасные последовательности (**binary translation**). Память виртуализируется через shadow page tables.
+**Плюс:** можно запустить любую ОС. **Минус:** overhead на trapping и translation. (Пример: ранние версии VMware.)
 
 ### 29. Paravirtualization
-Guest OS kernel **modified**, чтобы знать, что работает на hypervisor. Вместо privileged instructions он делает явные **hypercalls** (как system calls к hypervisor) для обновления page tables, I/O, interrupts. Нет binary translation и дорогих traps → выше производительность, особенно I/O. – Требует изменить исходники ОС (трудно для закрытых ОС вроде Windows). (Например, Xen.)
+
+Kernel guest OS **изменён (modified)**, чтобы знать, что работает поверх hypervisor. Вместо privileged instructions он явно вызывает hypervisor через **hypercalls** (как system calls, только к hypervisor) — для изменения page tables, I/O, interrupts. Нет binary translation и дорогих traps → выше производительность, особенно на I/O.
+**Минус:** нужно менять исходный код ОС, а для закрытых ОС вроде Windows это сложно. (Пример: Xen.)
 
 ### 30. Hardware-assisted virtualization
-CPU даёт virtualization extensions (**Intel VT-x, AMD-V**): новый привилегированный режим (VMX root для hypervisor, non-root для guests). Guests работают **unmodified** прямо на CPU, в своём обычном ring 0 режима non-root; sensitive instructions автоматически вызывают **VM exit** в hypervisor, который их обрабатывает и делает **VM entry** обратно. Управляющая структура (VMCS/VMCB) хранит состояние guest. Память обрабатывается **EPT/NPT** в hardware. + Нет binary translation и изменения ОС, скорость близка к native.
+
+CPU поддерживает virtualization extensions (**Intel VT-x, AMD-V**) с новым режимом: VMX root для hypervisor и non-root для guests. Guests работают **unmodified** прямо на CPU, их kernel — в своём обычном ring 0, но в режиме non-root. Когда guest выполняет sensitive instruction, CPU сам делает **VM exit** в hypervisor; тот обрабатывает её и возвращает управление через **VM entry**. Состояние guest хранится в управляющей структуре (VMCS/VMCB). Память транслируется аппаратно через **EPT/NPT**.
+**Плюс:** не нужны ни binary translation, ни изменения ОС; скорость близка к native.
 
 ### 31. Shadow page table and its importance
-В VM три уровня адресов: Guest Virtual (GVA) → Guest Physical (GPA) → Host Physical (HPA). Page table гостя отображает только GVA→GPA, а настоящему MMU нужно GVA→HPA. **Shadow page table** поддерживается hypervisor, напрямую отображает **GVA → HPA**, и именно она загружается в MMU. Hypervisor ставит write-protect на guest page tables, перехватывает любое изменение и обновляет shadow table.
-- **Importance**: позволяет unmodified guests использовать virtual memory на hardware без nested paging; гарантирует isolation (guest никогда не отобразит чужую host memory). Цена: много traps → overhead и дополнительная память на каждый процесс.
+
+В VM три уровня адресов: Guest Virtual (GVA) → Guest Physical (GPA) → Host Physical (HPA). Page table гостя переводит только GVA → GPA, а настоящему MMU нужно GVA → HPA. Поэтому hypervisor ведёт **shadow page table**, которая переводит GVA → HPA напрямую, — именно её загружают в MMU. Hypervisor ставит write-protect на page tables гостя, перехватывает каждое их изменение и обновляет shadow table.
+
+**Importance:** благодаря ей unmodified guests могут пользоваться virtual memory на железе без nested paging; кроме того, она обеспечивает isolation — guest никогда не получит доступ к чужой host memory. **Цена:** много traps (overhead) и дополнительная память на каждый процесс.
 
 ### 32. Without a shadow page table, can a VM save data in host physical memory?
-Да — через **hardware-assisted nested paging (EPT у Intel / NPT у AMD)**. Guest свободно управляет своей page table (GVA→GPA), а hypervisor держит вторую таблицу (GPA→HPA). При TLB miss MMU аппаратно выполняет **two-dimensional page walk** по обеим таблицам, получает GVA→HPA и кэширует в TLB. Без shadow table и без trapping при обновлениях guest page table. (Paravirtualization — другой способ: guest через hypercalls просит hypervisor напрямую установить проверенные отображения.)
+
+**Да — через hardware-assisted nested paging (EPT у Intel / NPT у AMD).** Guest сам свободно управляет своей page table (GVA → GPA), а hypervisor ведёт вторую таблицу (GPA → HPA). При TLB miss MMU аппаратно проходит по обеим таблицам (two-dimensional page walk), получает GVA → HPA и кэширует результат в TLB. Shadow table не нужна, и изменения guest page table не вызывают traps. (Ещё один способ — paravirtualization: guest через hypercalls просит hypervisor установить проверенные отображения.)
 
 ### 33. "Without EPT, NPT and shadow tables, VM data cannot be saved on host physical memory"
-Guest думает, что его «физические» адреса (GPA) — настоящая RAM, но это иллюзия, созданная hypervisor. Что-то должно переводить GPA в настоящий HPA:
-- **Shadow page tables** (software), или
-- **EPT/NPT** (hardware nested paging).
-Без такого слоя трансляции адреса guest либо указывали бы на неверную host memory (порча host и других VM — нет isolation), либо вообще не разрешались бы. Поэтому один из этих механизмов (или paravirtual hypercalls, делающие то же самое) обязателен, чтобы данные VM безопасно попадали в нужные host frames. Утверждение по существу верно для unmodified guests.
+
+Guest считает свои «физические» адреса (GPA) настоящей RAM, но это иллюзия, которую создаёт hypervisor. Кто-то должен переводить GPA в настоящий HPA:
+
+- **shadow page tables** (программно), или
+- **EPT/NPT** (аппаратный nested paging).
+
+Без такого слоя трансляции адреса guest указывали бы не на ту host memory (порча host и других VM — никакой isolation) или вообще не могли бы быть разрешены. Поэтому один из этих механизмов (или paravirtual hypercalls, которые делают то же самое) обязателен, чтобы данные VM безопасно попадали в нужные host frames. **Утверждение по сути верно** для unmodified guests.
 
 ### 34. Shadow page table vs shadow copy — the same?
-Нет.
-- **Shadow page table** — структура *memory virtualization*, отображающая GVA→HPA; hypervisor синхронизирует её с guest page table, используется для трансляции адресов.
-- **Shadow copy** (shadow paging / copy-on-write) — техника *сохранения данных*: при изменении копия пишется в новое место, а оригинал сохраняется до commit (snapshots, VM checkpoints, Windows Volume Shadow Copy, live-migration pre-copy). Цель — consistency/backup, а не трансляция.
-Общее только слово «shadow» (скрытый дубликат), а назначение разное.
+
+**Нет.**
+
+- **Shadow page table** — структура memory virtualization, переводящая GVA → HPA; hypervisor держит её в синхронизации с page table гостя. Нужна для трансляции адресов.
+- **Shadow copy** (shadow paging / copy-on-write) — техника сохранения данных: изменения пишутся в новое место, а оригинал сохраняется до commit (snapshots, VM checkpoints, Windows Volume Shadow Copy, live-migration pre-copy). Цель — consistency и backup, а не трансляция адресов.
+
+Общее у них только слово «shadow» (скрытая копия), а назначение разное.
+
+> **По слайдам:** в этом курсе ответ **«да»**. Chapter VI, slide 20: page table гостя доходит только до guest physical, *"so the hypervisor builds a shadow copy that does the full job"*. Shadow page table — это и есть shadow copy page table гостя. Разницу с backup-техникой можно упомянуть как дополнение.
 
 ### 35. Why discuss cloud computing when discussing virtualization
-Virtualization — **фундамент** cloud computing. Из неё вытекают ключевые свойства cloud:
-- **Resource pooling / multi-tenancy** — VM/containers многих клиентов на одних физических серверах.
-- **Rapid elasticity** — VM создаются, клонируются, меняют размер и уничтожаются за секунды.
-- **On-demand self-service & measured service** — виртуальные ресурсы выделяются через API и измеряются.
+
+Virtualization — фундамент cloud computing. Из неё напрямую вытекают главные свойства cloud:
+
+- **Resource pooling / multi-tenancy** — VM и containers многих клиентов работают на одних и тех же физических серверах.
+- **Rapid elasticity** — VM создаются, клонируются, меняют размер и удаляются за секунды.
+- **On-demand self-service & measured service** — виртуальные ресурсы выдаются через API, а их использование измеряется и оплачивается.
 - **Live migration, snapshots, high availability.**
-IaaS продаёт VM напрямую; PaaS и FaaS работают поверх виртуализированной инфраструктуры. То есть virtualization — это технология, cloud — сервисная модель на ней, и именно в cloud security risks виртуализации важнее всего.
+
+IaaS продаёт VM напрямую, а PaaS и FaaS работают поверх виртуализированной инфраструктуры. Virtualization — это технология, а cloud — сервисная модель на её основе; и именно в cloud security risks виртуализации важнее всего.
 
 ### 36. Two risks of live migration
-1. **Data exposure in transit (confidentiality/integrity)** — память VM, включая пароли, ключи и данные сессий, передаётся по сети; без шифрования/аутентификации **MitM** может читать или изменять её либо подсунуть вредоносную VM.
-2. **Unauthorised / malicious migration and availability issues** — атакующий, контролирующий интерфейс миграции, может перенести VM на скомпрометированный host или завалить hosts миграциями (DoS); неудачная миграция или долгий downtime приводят к потере данных или отказу сервиса. Кроме того, security policies (firewall rules, access controls) могут не переехать вместе с VM.
+
+1. **Data exposure in transit (confidentiality/integrity)** — память VM, включая пароли, ключи и данные сессий, передаётся по сети. Если канал не зашифрован и не аутентифицирован, MitM может прочитать или изменить её или подсунуть вредоносную VM.
+2. **Unauthorised / malicious migration and availability issues** — атакующий, получивший доступ к интерфейсу миграции, может перенести VM на скомпрометированный host или завалить hosts миграциями (DoS). Неудачная миграция или долгий downtime ведут к потере данных или отказу сервиса. Кроме того, security policies (firewall rules, access controls) могут не переехать вместе с VM.
+
+> **По слайдам:** challenges live migration — **network connectivity** (VM должна сохранить IP и соединения), **memory-state synchronization** (память меняется во время копирования) и **performance degradation**. Отвечай сначала ими, а security risks выше — как дополнение.
 
 ### 37. Microkernel vs monolithic hypervisors and attacks
-Нет, не в одинаковой степени. **Microkernel-based hypervisor** (например, Hyper-V, Xen-style) держит в самом привилегированном слое минимум кода (scheduling, memory, IPC); drivers и management работают в отдельных, менее привилегированных partitions. Маленький **Trusted Computing Base** → малая attack surface, а скомпрометированный driver изолирован. **Monolithic hypervisor** (например, ESXi, KVM style) держит drivers и многие services внутри себя: больше кода → больше багов, больше attack surface, и один скомпрометированный компонент (например, device driver) компрометирует весь hypervisor и все VM. Monolithic выигрывает в производительности, но не в минимизации рисков.
+
+**Нет, в той же степени — нельзя.** Microkernel-based hypervisor (например, Hyper-V, Xen) держит в самом привилегированном слое минимум кода (scheduling, memory, IPC), а drivers и management работают в отдельных, менее привилегированных partitions. Маленький Trusted Computing Base → маленькая attack surface, а взломанный driver остаётся изолированным. Monolithic hypervisor (например, ESXi, KVM) держит drivers и многие services внутри себя: больше кода → больше багов → больше attack surface, и взлом одного компонента (например, device driver) даёт контроль над всем hypervisor и всеми VM. Monolithic выигрывает в производительности, но не в снижении рисков.
 
 ### 38. How virtualization addresses the CIA triad
-- **Confidentiality** — сильная isolation между VM (отдельные address spaces через EPT/shadow tables, отдельные virtual devices); один tenant не может читать память/диск другого; зашифрованные VM images.
-- **Integrity** — snapshots и checkpoints позволяют откатиться к known-good state; hypervisor контролирует и проверяет privileged operations; VM introspection обнаруживает tampering; immutable images.
-- **Availability** — live migration (переносим VM с отказывающих hosts), high-availability clustering, быстрое восстановление из snapshots/backups, resource limits не дают одной VM «уморить голодом» другие.
+
+- **Confidentiality** — сильная isolation между VM: отдельные address spaces (через EPT/shadow tables) и отдельные virtual devices; один tenant не может прочитать память или диск другого; VM images можно шифровать.
+- **Integrity** — snapshots и checkpoints позволяют откатиться к known-good state; hypervisor контролирует все privileged operations; VM introspection обнаруживает вмешательство (tampering); immutable images.
+- **Availability** — live migration (VM уводят с отказывающего host), high-availability clustering, быстрое восстановление из snapshots/backups; resource limits не дают одной VM отнять ресурсы у других.
+
 (Оговорка: hypervisor становится single point of failure — hyperjacking, VM escape.)
 
 ### 39. High confidentiality, low integrity and availability — dominant risk
-Доминирующий риск: **data corruption / tampering and service outage**. Данные хорошо скрыты, но их можно незаметно изменить (низкая integrity) → неверные, недостоверные данные и решения, — и они могут быть недоступны, когда нужны (DoS, сбои, нет backups). Из двух обычно опаснее риск **integrity**: владелец продолжает использовать испорченные данные, считая их правильными; конфиденциальные, но неверные данные бесполезны. С точки зрения бизнеса система «secure but unusable/unreliable».
+
+Главный риск — **data corruption / tampering и service outage**. Данные надёжно скрыты, но их можно незаметно изменить (low integrity) → решения принимаются на основе неверных данных; кроме того, данные могут оказаться недоступны, когда нужны (DoS, сбои, нет backups). Из двух рисков опаснее обычно integrity: владелец продолжает пользоваться испорченными данными, считая их верными. Секретные, но неправильные данные бесполезны. С точки зрения бизнеса система «secure but unusable/unreliable».
+
+> **По слайдам** (Chapter VII, slide 10): H/L/L = *"secret data, but corrupted and unreachable; silent failure."* Ключевое слово — **silent failure**: ничего не утекает, поэтому тревогу никто не поднимает.
 
 ### 40. High confidentiality, integrity and availability — dominant risk
-Ни одна слабость CIA не доминирует; остаточные риски:
-- **Over-trust / insider and human risk** — social engineering, скомпрометированные авторизованные аккаунты, злоупотребления инсайдеров обходят технические меры.
-- **Complexity and cost** — сильная защита всех трёх столпов дорога и сложна; сложность порождает misconfiguration risk и конфликты между столпами (жёсткая confidentiality может снижать availability/usability).
-- **Unknown/zero-day threats** — ни одна система не защищена на 100%.
-Значит, доминирующий риск — человеческий фактор/insider threat и misconfiguration плюс риск самоуспокоенности.
+
+Ни одна из слабостей CIA не преобладает; остаются такие риски:
+
+- **Over-trust / insider and human risk** — social engineering, взломанные аккаунты авторизованных пользователей, злоупотребления инсайдеров обходят технические меры защиты.
+- **Complexity and cost** — сильная защита всех трёх pillars дорогая и сложная; сложность порождает misconfiguration и конфликты между pillars (жёсткая confidentiality может снижать availability/usability).
+- **Unknown / zero-day threats** — на 100% не защищена ни одна система.
+
+Итог: главный риск — человеческий фактор / insider threat и misconfiguration, плюс самоуспокоенность.
+
+> **По слайдам:** H/H/H = *"balanced resilience; high cost/complexity."* Главный «риск» — цена и сложность защиты.
 
 ### 41. Authorization addresses confidentiality?
-В основном верно, но неполно. Authorization (access control) решает, **кто что может делать**: запрет неавторизованного **read** защищает **confidentiality**. Но она также контролирует права write/modify/delete, то есть защищает **integrity**, и может ограничивать, кто может останавливать/потреблять сервисы, что поддерживает **availability**. Значит, authorization в первую очередь, но не только, про confidentiality. (И она сначала опирается на authentication.)
+
+**В основном да, но не только.** Authorization (access control) решает, кто что может делать: запрет на неавторизованное чтение защищает confidentiality. Но те же права управляют и write/modify/delete, то есть защищают integrity, а ограничения на то, кто может останавливать или использовать сервисы, поддерживают availability. Значит, authorization прежде всего, но не только про confidentiality. (И работает она только после authentication: сначала нужно знать, кто ты.)
 
 ### 42. Salting and hashing
-- **Hashing**: система хранит `H(password)` с one-way function (желательно медленной: bcrypt, scrypt, Argon2, PBKDF2), никогда не plaintext. При login хэшируют введённый пароль и сравнивают. Если база утечёт, plaintext атакующим не достанется.
-- **Problem**: одинаковые пароли дают одинаковые hashes; атакующие используют заранее вычисленные **rainbow tables** и dictionary attacks.
-- **Salting**: для каждого пользователя генерируют уникальный случайный salt и хранят `H(salt || password)` вместе с salt. Одинаковые пароли → разные hashes; rainbow tables бесполезны; каждый пароль надо взламывать отдельно.
-- (Опционально **pepper**: секрет, хранимый вне БД.)
+
+- **Hashing:** система хранит не пароль, а `H(password)` — результат one-way function (лучше медленной: bcrypt, scrypt, Argon2, PBKDF2); plaintext не хранится никогда. При login введённый пароль хэшируют и сравнивают hashes. Если база утечёт, атакующий получит hashes, а не пароли.
+- **Problem:** одинаковые пароли дают одинаковые hashes, поэтому атакующие используют заранее вычисленные rainbow tables и dictionary attacks.
+- **Salting:** каждому пользователю генерируют уникальный случайный salt и хранят `H(salt || password)` вместе с salt. Одинаковые пароли дают разные hashes, rainbow tables становятся бесполезны, и каждый пароль приходится взламывать отдельно.
+- (Дополнительно — **pepper**: секрет, который хранится вне базы данных.)
 
 ### 43. Complementarity of the three authentication methods
+
 Три фактора:
-1. **Something you know** — password, PIN. Дёшево и просто, но можно угадать, выманить фишингом, «слить».
-2. **Something you have** — phone OTP, smart card, security key. Трудно украсть удалённо, но можно потерять или украсть физически.
-3. **Something you are** — biometrics (отпечаток, лицо). Всегда с тобой, трудно передать, но нельзя сменить при компрометации, бывают false matches.
-Каждый закрывает слабости других: украденный пароль бесполезен без токена; украденный токен — без PIN/biometric; biometrics привязывает личность. В **MFA** атакующему надо одновременно победить несколько независимых механизмов.
+
+1. **Something you know** — password, PIN. Дёшево и просто, но пароль можно угадать, выманить через phishing или получить из утечки.
+2. **Something you have** — OTP на телефоне, smart card, security key. Удалённо украсть трудно, но можно потерять или украсть физически.
+3. **Something you are** — biometrics (отпечаток пальца, лицо). Всегда с тобой и его трудно передать, но при утечке его не сменишь, и бывают false matches.
+
+Каждый фактор закрывает слабости других: украденный пароль бесполезен без токена, украденный токен — без PIN/biometrics, а biometrics привязывает вход к конкретному человеку. С MFA атакующему нужно одновременно обойти несколько независимых механизмов.
+
+> **По слайдам:** три метода — **Password-based → MFA → SSO**. Password — базовый уровень; MFA делает так, что одного украденного пароля мало; SSO даёт один сильный login для многих систем (OIDC поверх OAuth 2.0) и убирает password fatigue, но становится single point of failure — поэтому его защищают через MFA.
 
 ### 44. RBAC vs ABAC
-- **RBAC (Role-Based Access Control)** — permissions назначаются **roles** (admin, teacher, student), пользователи получают roles. Доступ = «есть ли у роли пользователя это permission?». Просто, легко аудировать, но грубо — при тонких правилах возникает «role explosion».
-- **ABAC (Attribute-Based Access Control)** — решения принимаются **policies над attributes** пользователя (department, clearance), ресурса (owner, sensitivity), действия и окружения (time, location, device). Например: «doctors may read records of their own patients during working hours from the hospital network». Тонко, динамично, context-aware, но сложно проектировать и аудировать.
+
+- **RBAC (Role-Based Access Control)** — permissions назначаются roles (admin, teacher, student), а пользователям выдаются roles. Вопрос при доступе: «есть ли у роли пользователя это permission?». Просто и легко проверять (audit), но грубо: для тонких правил ролей становится слишком много («role explosion»).
+- **ABAC (Attribute-Based Access Control)** — решение принимает policy на основе attributes пользователя (department, clearance), ресурса (owner, sensitivity), действия и окружения (time, location, device). Пример: *"doctors may read records of their own patients during working hours from the hospital network"*. Гибко, учитывает контекст (context-aware), но сложно спроектировать и проверить.
 
 ### 45. Shared security responsibility in the cloud
-Безопасность разделена между **cloud provider** и **customer**: provider защищает *сам cloud* (физические data centres, hardware, network, hypervisor), а customer — *то, что он туда кладёт* (data, identities/access, configuration, applications). Граница сдвигается в зависимости от service model:
-- **IaaS** — customer управляет OS, patches, middleware, apps, data, firewall config.
-- **PaaS** — provider также управляет OS и runtime; customer — apps, data, access.
+
+Безопасность делится между cloud provider и customer: **provider защищает сам cloud** (физические data centres, hardware, network, hypervisor), а **customer — то, что он туда размещает** (data, identities/access, configuration, applications). Граница зависит от service model:
+
+- **IaaS** — customer отвечает за OS, patches, middleware, apps, data, настройки firewall.
+- **PaaS** — OS и runtime берёт на себя provider; за customer — apps, data, access.
 - **SaaS/FaaS** — provider управляет почти всем; за customer остаются data, user access и configuration.
-Логика: кто контролирует слой, тот отвечает за его защиту; customer **всегда** отвечает за свои данные и identities. Большинство cloud-утечек — из-за misconfiguration на стороне клиента.
+
+Логика простая: кто управляет слоем, тот за него и отвечает. За свои данные и identities customer отвечает всегда. Большинство утечек в cloud происходит из-за misconfiguration на стороне клиента.
 
 ### 46. Three similarities: IaaS, PaaS, FaaS
-1. **Cloud delivery on virtualized infrastructure** — все работают на общих виртуализированных data centres провайдера (multi-tenancy).
-2. **On-demand, elastic, pay-as-you-go** — ресурсы выделяются через self-service и оплачиваются по использованию; не нужно покупать hardware заранее.
-3. **Shared responsibility model** — безопасность делится между provider и customer; customer всегда владеет своими данными и access control.
+
+1. **Cloud delivery on virtualized infrastructure** — все три работают на общих виртуализированных data centres провайдера (multi-tenancy).
+2. **On-demand, elastic, pay-as-you-go** — ресурсы берутся через self-service и оплачиваются по факту использования; покупать hardware заранее не нужно.
+3. **Shared responsibility model** — безопасность делится между provider и customer; за свои данные и access control customer отвечает всегда.
 
 ### 47. Three differences
+
 | | IaaS | PaaS | FaaS (serverless) |
 |---|---|---|---|
 | **What you get / manage** | VMs, storage, network; вы управляете OS, runtime, apps | Платформа/runtime; вы управляете только app и data | Отдельные functions; вы управляете только кодом |
 | **Control vs convenience** | Максимум control и админ-работы | Средне | Минимум control и админ-работы |
-| **Scaling & billing** | Scaling настраиваете сами; оплата за время работы VM | Autoscaling платформы; оплата за app instances | Event-driven, автоматически scales to zero; оплата за invocation/execution time |
-| Example | AWS EC2 | Heroku, Google App Engine | AWS Lambda |
+| **Scaling & billing** | Scaling настраиваете сами; платите за время работы VM | Autoscaling делает платформа; платите за app instances | Event-driven, автоматически scales to zero; платите за invocation/execution time |
+| **Example** | AWS EC2 | Heroku, Google App Engine | AWS Lambda |
 
 ### 48. Buffer in journaling vs caching
-- **Journaling buffer** (log): изменения сначала пишутся в journal (область лога на диске) **до** применения к file system. Цель: **reliability / crash consistency** — после сбоя journal воспроизводят или отбрасывают, восстанавливая согласованное состояние. Он хранит *pending changes* и должен попасть на persistent storage.
-- **Cache buffer** (buffer cache/page cache): держит копии часто используемых disk blocks в **RAM**. Цель: **performance** — меньше обращаться к медленному диску; запись может откладываться (write-back). Хранит *копии данных*, volatile и может пропасть при сбое.
-- Коротко: journaling buffer = безопасность (durability, consistency); cache buffer = скорость.
+
+- **Journaling buffer (log):** изменения сначала записываются в journal (область лога на диске) и только потом применяются к file system. **Цель:** reliability / crash consistency — после сбоя journal проигрывают заново или отбрасывают и получают согласованное состояние. Хранит pending changes и обязательно должен попасть на persistent storage.
+- **Cache buffer (buffer cache / page cache):** хранит в RAM копии часто используемых disk blocks. **Цель:** performance — реже обращаться к медленному диску; запись можно отложить (write-back). Хранит копии данных, это volatile память, при сбое её содержимое теряется.
+- **Коротко:** journaling buffer = надёжность (durability, consistency); cache buffer = скорость.
 
 ### 49. Acronyms
+
 | Acronym | Значение |
 |---|---|
-| **DDoS** | Distributed Denial of Service — множество скомпрометированных машин заваливают цель запросами, делая её недоступной |
-| **MitM** | Man-in-the-Middle — атакующий тайно перехватывает/изменяет связь между двумя сторонами |
-| **SSO** | Single Sign-On — один login даёт доступ к нескольким системам |
-| **VMs** | Virtual Machines — программная эмуляция целого компьютера со своей ОС на hypervisor |
-| **EPT** | Extended Page Tables — аппаратный nested paging от Intel (GPA→HPA) |
-| **NPT** | Nested Page Tables — аналог EPT у AMD (также называется RVI) |
-| **IPC** | Inter-Process Communication — механизмы обмена данными между процессами (pipes, shared memory, message queues, sockets) |
-| **Mutex** | Mutual Exclusion — lock, пускающий в critical section только один thread |
-| **CRUD** | Create, Read, Update, Delete — базовые операции с данными |
-| **VFS** | Virtual File System — abstraction layer в kernel поверх разных file systems |
-| **FAT** | File Allocation Table — простая file system (FAT12/16/32, exFAT) с таблицей связанных clusters |
-| **NTFS** | New Technology File System — journaling file system Windows с ACLs, MFT |
-| **APFS** | Apple File System — file system macOS/iOS с copy-on-write, snapshots, encryption |
-| **HDFS** | Hadoop Distributed File System — распределённая FS, хранит большие файлы реплицированными блоками по кластеру |
-| **RAID** | Redundant Array of Independent (Inexpensive) Disks — объединение дисков для избыточности и/или скорости (RAID 0, 1, 5, 6, 10) |
+| DDoS | Distributed Denial of Service — множество взломанных машин заваливают цель запросами, и она становится недоступной |
+| MitM | Man-in-the-Middle — атакующий незаметно перехватывает и/или изменяет связь между двумя сторонами |
+| SSO | Single Sign-On — один login даёт доступ к нескольким системам |
+| VMs | Virtual Machines — программная эмуляция целого компьютера со своей ОС, работающая на hypervisor |
+| EPT | Extended Page Tables — аппаратный nested paging у Intel (GPA → HPA) |
+| NPT | Nested Page Tables — аналог EPT у AMD (ещё называется RVI) |
+| IPC | Inter-Process Communication — механизмы обмена данными между процессами (pipes, shared memory, message queues, sockets) |
+| Mutex | Mutual Exclusion — lock, который пускает в critical section только один thread |
+| CRUD | Create, Read, Update, Delete — базовые операции с данными |
+| VFS | Virtual File System — abstraction layer в kernel поверх разных file systems |
+| FAT | File Allocation Table — простая file system (FAT12/16/32, exFAT), где таблица связывает clusters файла в цепочку |
+| NTFS | New Technology File System — journaling file system Windows с ACLs и MFT |
+| APFS | Apple File System — file system macOS/iOS с copy-on-write, snapshots, encryption |
+| HDFS | Hadoop Distributed File System — распределённая FS: большие файлы хранятся блоками с репликами по всему кластеру |
+| RAID | Redundant Array of Independent (Inexpensive) Disks — объединение дисков ради надёжности и/или скорости (RAID 0, 1, 5, 6, 10) |
 
 ### 50. Surprise question
+
 Заранее неизвестен — повторите все темы выше.
